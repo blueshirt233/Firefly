@@ -18,15 +18,16 @@ import { url } from "@/utils/url-utils";
       z-index: 1000;
     `}
     >
-      <div id="spine-player-container" style="width: 100%; height: 100%;" />
-      <div id="spine-error" style="display: none;" />
+      <div id="spine-player-container" style="width: 100%; height: 100%;"></div>
+      <div id="spine-error" style="display: none;"></div>
     </div>
   )
 }
 
 <!-- 引入消息框组件 -->
-<MessageBox />
+{spineModelConfig.enable && <MessageBox />}
 
+{spineModelConfig.enable && (
 <script is:inline define:vars={{ spineModelConfig, modelPath: url(spineModelConfig.model.path), atlasPath: url(spineModelConfig.model.path.replace(".json", ".atlas")), cssPath: url("/pio/static/spine-player.min.css"), jsPath: url("/pio/static/spine-player.min.js") }}>
   // 动态加载 Spine CSS（带本地备用）
   function loadSpineCSS() {
@@ -458,3 +459,4 @@ import { url } from "@/utils/url-utils";
     scheduleInit(initSpineModel);
   }
 </script>
+)}

@@ -1,36 +1,49 @@
 import { setMaxListeners } from "node:events";
+import cloudflare from "@astrojs/cloudflare";
 import { unified } from "@astrojs/markdown-remark";
+import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import svelte from "@astrojs/svelte";
 import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
 import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
 import swup from "@swup/astro";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "astro/config";
+import { defineConfig, fontProviders } from "astro/config";
 import expressiveCode from "astro-expressive-code";
 import icon from "astro-icon";
-import katex from "katex";
-import rehypeAutolinkHeadings from "rehype-autolink-headings";
-import rehypeComponents from "rehype-components"; /* Render the custom directive content */
-import rehypeKatex from "rehype-katex";
-import "katex/dist/contrib/mhchem.mjs"; // 加载 mhchem 扩展
-import cloudflare from "@astrojs/cloudflare";
-import mdx from "@astrojs/mdx";
+import { pluginLanguageLogo } from "ec-lang-logo"; /* Language Logo */
 import { pluginCollapsible } from "expressive-code-collapsible"; /* Collapsible */
 import { pluginLanguageBadge } from "expressive-code-language-badge"; /* Language Badge */
+import katex from "katex";
+import "katex/dist/contrib/mhchem.mjs"; // 加载 mhchem 扩展
+import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeCallouts from "rehype-callouts";
+import rehypeCodeGroup from "rehype-code-group"; /* Tab 代码块 */
+import rehypeComponents from "rehype-components"; /* Render the custom directive content */
+import rehypeKatex from "rehype-katex";
 import rehypeSlug from "rehype-slug";
 import remarkAdmonitionToBlockquoteCallout from "remark-admonition-to-blockquote-callout";
 import remarkDirective from "remark-directive"; /* Handle directives */
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
-import { expressiveCodeConfig, plantumlConfig, siteConfig } from "./src/config";
+import {
+	commentConfig,
+	dynamicConfig,
+	expressiveCodeConfig,
+	fontConfig,
+	fontsList,
+	mermaidConfig,
+	plantumlConfig,
+	siteConfig,
+} from "./src/config";
 import I18nKey from "./src/i18n/i18nKey";
 import { i18n } from "./src/i18n/translation";
 import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.mjs";
+import { rehypeDiagramPanZoom } from "./src/plugins/rehype-diagram-panzoom.mjs";
 import rehypeEmailProtection from "./src/plugins/rehype-email-protection.mjs";
 import rehypeExternalLinks from "./src/plugins/rehype-external-links.mjs";
 import rehypeFigure from "./src/plugins/rehype-figure.mjs";
+import rehypeImageReferrerPolicy from "./src/plugins/rehype-image-referrerpolicy.mjs";
 import { rehypeMermaid } from "./src/plugins/rehype-mermaid.mjs";
 import { rehypePlantuml } from "./src/plugins/rehype-plantuml.mjs";
 import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
@@ -39,6 +52,8 @@ import { remarkImageGrid } from "./src/plugins/remark-image-grid.js";
 import { remarkMermaid } from "./src/plugins/remark-mermaid.js";
 import { remarkPlantuml } from "./src/plugins/remark-plantuml.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
+import { remarkWikiLink } from "./src/plugins/remark-wiki-link.js";
+import { collectUsedFontCssVars } from "./src/utils/fontHelper";
 
 if (process.env.NODE_ENV === "development") {
 	setMaxListeners(20);
@@ -57,23 +72,55 @@ export default defineConfig({
 	base: "/",
 	trailingSlash: "always",
 
+	// 字体配置 - 只加载实际使用的字体，跳过未引用的以加快构建
+	fonts: (() => {
+		// 禁用字体功能时直接返回空数组，跳过 Astro Font API 集成
+		if (!fontConfig.enable) return [];
+
+		const used = collectUsedFontCssVars(fontConfig);
+		return fontsList
+			.filter((f) => used.has(f.cssVariable))
+			.map((f) => {
+				let provider;
+				switch (f.provider) {
+					case "google":
+						provider = fontProviders.google();
+						break;
+					case "fontsource":
+						provider = fontProviders.fontsource();
+						break;
+					case "local":
+						provider = fontProviders.local();
+						break;
+					case "bunny":
+						provider = fontProviders.bunny();
+						break;
+					case "fontshare":
+						provider = fontProviders.fontshare();
+						break;
+					case "npm":
+						provider = fontProviders.npm();
+						break;
+					default:
+						provider = f.provider;
+				}
+				return { ...f, provider };
+			});
+	})(),
+
 	adapter,
 
 	// 图像优化配置
 	image: {
-		// 全局响应式布局
-		layout: "constrained",
-		// 启用 AVIF 和 WebP 格式支持
-		formats: ["avif", "webp"],
-		// 设置合理的图像质量
-		quality: 80,
-	},
-
-	experimental: {
-		// Rust 编译器以提升构建性能（实验性），部分平台可能会导致构建失败
-		rustCompiler: false,
-		// 队列渲染以优化性能（实验性）
-		queuedRendering: { enabled: true },
+		// 组件可自行传入 layout/widths；这里只控制 Markdown 正文图片
+		layout: "none",
+		// 允许构建期拉取并优化随机封面 API 的远程图片（CoverImage 远程分支在构建期重采样为 828 webp，真正削减体积、修复 LCP）。
+		// 仅放开博客封面所用的三个随机图源；未知主机不在此列，避免构建期对任意 URL 发起请求（SSRF 风险）。
+		remotePatterns: [
+			{ protocol: "https", hostname: "t.alcy.cc" },
+			{ protocol: "https", hostname: "www.dmoe.cc" },
+			{ protocol: "https", hostname: "uapis.cn" },
+		],
 	},
 
 	integrations: [
@@ -92,7 +139,12 @@ export default defineConfig({
 			],
 			smoothScrolling: false,
 			cache: true,
-			preload: true,
+		preload: {
+			// 保留 hover 预取（鼠标悬停再预取，不拖累首屏）；
+			// 关闭 visible 预取，避免首页加载时对视口内所有链接整页预取、与首屏资源抢带宽
+			hover: true,
+			visible: false,
+		},
 			accessibility: true,
 			updateHead: true,
 			updateBodyClass: false,
@@ -124,6 +176,16 @@ export default defineConfig({
 				// pluginLanguageBadge 配置 - 从expressiveCodeConfig读取设置
 				...(expressiveCodeConfig.pluginLanguageBadge?.enable === true
 					? [pluginLanguageBadge()]
+					: []),
+				// pluginLanguageLogo 配置 - 从expressiveCodeConfig读取设置
+				...(expressiveCodeConfig.pluginLanguageLogo?.enable === true
+					? [
+							pluginLanguageLogo({
+								color: expressiveCodeConfig.pluginLanguageLogo.color ?? "mono",
+								excludedLangs:
+									expressiveCodeConfig.pluginLanguageLogo.excludedLangs ?? [],
+							}),
+						]
 					: []),
 				pluginCollapsibleSections(),
 				pluginLineNumbers(),
@@ -158,7 +220,7 @@ export default defineConfig({
 				borderRadius: "0.75rem",
 				codeFontSize: "0.875rem",
 				codeFontFamily:
-					"'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+					"var(--font-code, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace)",
 				codeLineHeight: "1.5rem",
 				frames: {},
 				textMarkers: {
@@ -176,6 +238,7 @@ export default defineConfig({
 				},
 			},
 			frames: {
+				// 保留原生复制按钮，外观由 src/styles/expressive-code.css 覆盖成主题风格
 				showCopyToClipboardButton: true,
 			},
 		}),
@@ -185,23 +248,45 @@ export default defineConfig({
 				// 根据页面开关配置过滤sitemap
 				const url = new URL(page);
 				const pathname = url.pathname;
-
-				if (pathname === "/friends/" && !siteConfig.pages.friends) {
+				if (pathname === "/dynamic/" && !siteConfig.pages.dynamic) {
 					return false;
 				}
-				if (pathname === "/sponsor/" && !siteConfig.pages.sponsor) {
+				if (pathname.startsWith("/gallery/") && !siteConfig.pages.gallery) {
+					return false;
+				}
+				if (pathname === "/friends/" && !siteConfig.pages.friends) {
 					return false;
 				}
 				if (pathname === "/guestbook/" && !siteConfig.pages.guestbook) {
 					return false;
 				}
+				if (pathname === "/booknav/" && !siteConfig.pages.booknav) {
+					return false;
+				}
+				if (pathname === "/bilibili/" && !siteConfig.pages.bilibili) {
+					return false;
+				}
 				if (pathname === "/bangumi/" && !siteConfig.pages.bangumi) {
 					return false;
 				}
-				if (pathname === "/gallery/" && !siteConfig.pages.gallery) {
+				if (pathname === "/vndb/" && !siteConfig.pages.vndb) {
 					return false;
 				}
-
+				if (pathname === "/myanimelist/" && !siteConfig.pages.mal) {
+					return false;
+				}
+				// 动态页评论嵌入页：评论关闭时重定向到 /404/，不应进 sitemap
+				if (
+					pathname === "/dynamic/comments/" &&
+					(dynamicConfig.showComment === false ||
+						!commentConfig.type ||
+						commentConfig.type === "none")
+				) {
+					return false;
+				}
+				if (pathname === "/sponsor/" && !siteConfig.pages.sponsor) {
+					return false;
+				}
 				return true;
 			},
 		}),
@@ -210,11 +295,13 @@ export default defineConfig({
 	markdown: {
 		processor: unified({
 			remarkPlugins: [
-				...(siteConfig.post.rehypeCallouts.enablePythonMarkdownAdmonitions !== false
+				...(siteConfig.post.rehypeCallouts.enablePythonMarkdownAdmonitions !==
+				false
 					? [remarkAdmonitionToBlockquoteCallout]
 					: []),
 				remarkMath,
 				remarkReadingTime,
+				remarkWikiLink,
 				remarkImageGrid,
 				remarkExcerpt,
 				remarkDirective,
@@ -227,9 +314,15 @@ export default defineConfig({
 				[rehypeKatex, { katex }],
 				[rehypeCallouts, { theme: siteConfig.post.rehypeCallouts.theme }],
 				rehypeSlug,
-				rehypeMermaid,
+				rehypeCodeGroup,
+				[rehypeMermaid, mermaidConfig],
 				rehypePlantuml,
+				rehypeDiagramPanZoom,
 				rehypeFigure,
+				[
+					rehypeImageReferrerPolicy,
+					{ domains: siteConfig.imageOptimization?.noReferrerDomains || [] },
+				],
 				[rehypeExternalLinks, { siteUrl: siteConfig.site_url }],
 				[rehypeEmailProtection, { method: "base64" }], // 邮箱保护插件，支持 'base64' 或 'rot13'
 				[
@@ -289,7 +382,7 @@ export default defineConfig({
 			},
 			rollupOptions: {
 				onwarn(warning, warn) {
-					// 暂时抑制动态导入警告
+					// temporarily suppress this warning
 					if (
 						warning.message.includes("is dynamically imported by") &&
 						warning.message.includes("but also statically imported by")
@@ -302,18 +395,7 @@ export default defineConfig({
 			// CSS 优化
 			cssCodeSplit: true,
 			cssMinify: "esbuild",
-			// 将小于 4KB 的资源内联到 HTML 中
 			assetsInlineLimit: 4096,
-			// 生成 sourcemap（生产环境禁用以减小体积）
-			sourcemap: false,
-			// 提高 chunk 大小警告阈值到 600KB
-			chunkSizeWarningLimit: 1500,
-		},
-		// 性能优化配置
-		optimizeDeps: {
-			// 强制预构建依赖
-			include: ["@fancyapps/ui", "katex", "marked"],
 		},
 	},
 });
-

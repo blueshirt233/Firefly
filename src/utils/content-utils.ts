@@ -2,11 +2,9 @@ import { type CollectionEntry, getCollection } from "astro:content";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { getCategoryUrl, getPostUrlBySlug } from "@utils/url-utils";
-import { getDiaryList } from "@/data/diary";
 import { siteConfig } from "@/config/siteConfig";
 import type { UserSubjectCollection } from "@/types/bangumi";
 
-// // Retrieve posts and sort them by publication date
 async function getRawSortedPosts() {
 	const allBlogPosts = await getCollection("posts", ({ data }) => {
 		return import.meta.env.PROD ? data.draft !== true : true;
@@ -25,7 +23,7 @@ async function getRawSortedPosts() {
 	return sorted;
 }
 
-export async function getSortedPosts() {
+export async function getSortedPosts(): Promise<CollectionEntry<"posts">[]> {
 	const sorted = await getRawSortedPosts();
 
 	for (let i = 1; i < sorted.length; i++) {
@@ -54,6 +52,106 @@ export async function getSortedPostsList(): Promise<PostForList[]> {
 
 	return sortedPostsList;
 }
+
+/**
+ * 获取全部项目并按展示顺序排序
+ * 排序规则：手动 order 降序（越大越靠前，未设置排最后）→ 发布时间降序 → 标题兜底
+ * 注意：判断 order 是否设置必须用 !== undefined，否则 0 会被当作「未设置」排到最后
+ */
+export async function getSortedProjects(): Promise<
+	CollectionEntry<"projects">[]
+> {
+	const allProjects = await getCollection("projects", ({ data }) => {
+		return import.meta.env.PROD ? data.draft !== true : true;
+	});
+
+	return allProjects.sort((a, b) => {
+		const ao = a.data.order;
+		const bo = b.data.order;
+		if (ao !== undefined && bo !== undefined) {
+			if (ao !== bo) return bo - ao;
+		} else if (ao === undefined && bo !== undefined) {
+			return 1;
+		} else if (ao !== undefined && bo === undefined) {
+			return -1;
+		}
+
+		return (
+			b.data.published.getTime() - a.data.published.getTime() ||
+			a.data.title.localeCompare(b.data.title)
+		);
+	});
+}
+
+/**
+ * 系列内排序：按 seriesOrder 升序，未设置者排最后；再按发布日期降序、标题兜底
+ * 注意：判断 seriesOrder 是否设置必须用 !== undefined，否则 0 会被当作「未设置」排到最后
+ */
+function sortBySeriesOrder(a: PostForList, b: PostForList): number {
+	const ao = a.data.seriesOrder;
+	const bo = b.data.seriesOrder;
+	if (ao !== undefined && bo !== undefined) {
+		if (ao !== bo) return ao - bo;
+	} else if (ao === undefined && bo !== undefined) {
+		return 1;
+	} else if (ao !== undefined && bo === undefined) {
+		return -1;
+	}
+	// tiebreaker: 相同序号或都未设置时，按发布日期降序、标题兜底
+	return (
+		b.data.published.getTime() - a.data.published.getTime() ||
+		a.data.title.localeCompare(b.data.title)
+	);
+}
+
+/**
+ * 获取当前文章所属系列的全部文章（按系列序号排序）
+ * 文章未设置 series 时返回 null（文章页不渲染系列导航盒）
+ */
+export async function getSeriesPosts(
+	currentPost: CollectionEntry<"posts">,
+): Promise<{
+	seriesName: string;
+	posts: PostForList[];
+	currentIndex: number;
+} | null> {
+	const seriesName = currentPost.data.series.trim();
+	if (!seriesName) return null;
+
+	const allPosts = await getSortedPostsList();
+	const posts = allPosts.filter((p) => p.data.series.trim() === seriesName);
+	posts.sort(sortBySeriesOrder);
+
+	const currentIndex = posts.findIndex((p) => p.id === currentPost.id);
+	return { seriesName, posts, currentIndex };
+}
+
+export type Series = { name: string; count: number; posts: PostForList[] };
+
+/**
+ * 获取全站所有系列（按文章中 series 字段分组，每组内部按系列序号排序）
+ * 供 /series/ 索引页使用
+ */
+export async function getSeriesList(): Promise<Series[]> {
+	const allPosts = await getSortedPostsList();
+
+	const groupMap = new Map<string, PostForList[]>();
+	for (const post of allPosts) {
+		const name = post.data.series.trim();
+		if (!name) continue;
+		if (!groupMap.has(name)) groupMap.set(name, []);
+		groupMap.get(name)?.push(post);
+	}
+
+	const seriesList: Series[] = [];
+	for (const [name, posts] of groupMap) {
+		posts.sort(sortBySeriesOrder);
+		seriesList.push({ name, count: posts.length, posts });
+	}
+
+	seriesList.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+	return seriesList;
+}
 export type Tag = {
 	name: string;
 	count: number;
@@ -72,6 +170,38 @@ export async function getTagList(): Promise<Tag[]> {
 		});
 	});
 
+	// 从 moments collection 获取标签
+	const momentsCollection = await getCollection("moments");
+	momentsCollection.forEach((moment) => {
+		moment.data.tags?.forEach((tag: string) => {
+			if (!countMap[tag]) countMap[tag] = 0;
+			countMap[tag]++;
+		});
+	});
+
+	// 从远程说说获取标签
+	try {
+		const { externalMomentsConfig } = await import(
+			"@/config/externalMomentsConfig"
+		);
+		if (externalMomentsConfig.enable && externalMomentsConfig.gistId) {
+			// 使用 raw URL 直接获取，不需要认证（更可靠的 URL 格式）
+			const rawUrl = `https://gist.githubusercontent.com/raw/${externalMomentsConfig.gistId}/${externalMomentsConfig.fileName}`;
+			const response = await fetch(rawUrl);
+			if (response.ok) {
+				const moments = await response.json();
+				moments.forEach((m: { tags?: string[] }) => {
+					m.tags?.forEach((tag: string) => {
+						if (!countMap[tag]) countMap[tag] = 0;
+						countMap[tag]++;
+					});
+				});
+			}
+		}
+	} catch (e) {
+		console.warn("[Tags] 获取远程说说标签失败:", e);
+	}
+
 	// sort tags
 	const keys: string[] = Object.keys(countMap).sort((a, b) => {
 		return a.toLowerCase().localeCompare(b.toLowerCase());
@@ -82,7 +212,7 @@ export async function getTagList(): Promise<Tag[]> {
 
 export interface ArchiveItem {
 	id: string;
-	type: "post" | "moment" | "bangumi" | "life";
+	type: "post" | "moment" | "bangumi";
 	link?: string;
 	data: {
 		title: string;
@@ -99,7 +229,7 @@ async function fetchBangumiArchiveData(): Promise<ArchiveItem[]> {
 
 	const username = bangumiConfig.userId;
 	const apiUrl = bangumiConfig.apiUrl || "https://api.bangumi.one";
-	
+
 	// 检查是否已配置用户ID
 	if (!username || username === "you-user-id" || username.trim() === "") {
 		console.log("[Archive] Bangumi 用户ID未配置，跳过获取");
@@ -114,7 +244,8 @@ async function fetchBangumiArchiveData(): Promise<ArchiveItem[]> {
 		game: { name: i18n(I18nKey.bangumiCategoryGame), subjectType: 4 },
 	};
 
-	const subjectBaseUrl = bangumiConfig.subjectBaseUrl || "https://bangumi.one/subject/";
+	const subjectBaseUrl =
+		bangumiConfig.subjectBaseUrl || "https://bangumi.one/subject/";
 	const bangumiItems: ArchiveItem[] = [];
 
 	for (const [key, info] of Object.entries(categoryMap)) {
@@ -128,7 +259,9 @@ async function fetchBangumiArchiveData(): Promise<ArchiveItem[]> {
 			});
 
 			if (!response.ok) {
-				console.warn(`[Archive] 获取 Bangumi ${info.name} 数据失败: ${response.status}`);
+				console.warn(
+					`[Archive] 获取 Bangumi ${info.name} 数据失败: ${response.status}`,
+				);
 				continue;
 			}
 
@@ -142,7 +275,9 @@ async function fetchBangumiArchiveData(): Promise<ArchiveItem[]> {
 					link: `${subjectBaseUrl}${item.subject.id}`,
 					data: {
 						title: item.subject.name,
-						published: item.subject.date ? new Date(item.subject.date) : new Date(),
+						published: item.subject.date
+							? new Date(item.subject.date)
+							: new Date(),
 						tags: item.subject.tags?.map((t) => t.name) || [],
 						category: info.name,
 					},
@@ -160,8 +295,6 @@ export async function getArchiveList(): Promise<ArchiveItem[]> {
 	const posts = await getCollection("posts", ({ data }) => {
 		return import.meta.env.PROD ? data.draft !== true : true;
 	});
-	const diaryList = getDiaryList();
-
 	const postItems: ArchiveItem[] = posts.map((post) => ({
 		id: post.id,
 		type: "post",
@@ -174,31 +307,80 @@ export async function getArchiveList(): Promise<ArchiveItem[]> {
 		},
 	}));
 
-	// 将日记数据转换为归档项
-	const momentItems: ArchiveItem[] = diaryList.map((diary) => {
-		let title = diary.content || "";
-		title = title.replace(/[#*`]/g, "").trim();
-		if (title.length > 50) title = `${title.substring(0, 50)}...`;
-		if (!title) title = i18n(I18nKey.moments) || "日常动态";
+	// 从 moments collection 读取数据
+	const momentsCollection = await getCollection("moments");
+	const momentsFromCollection: ArchiveItem[] = momentsCollection.map(
+		(moment) => {
+			let title = moment.id || "";
+			title = title.replace(/[#*`]/g, "").trim();
+			if (title.length > 50) title = `${title.substring(0, 50)}...`;
+			if (!title) title = i18n(I18nKey.moments) || "日常动态";
 
-		return {
-			id: String(diary.id),
-			type: "moment",
-			link: "/diary/",
-			data: {
-				title: title,
-				published: new Date(diary.date),
-				tags: diary.tags || [],
-				category: null,
-			},
-		};
-	});
+			return {
+				id: `moment-${moment.id}`,
+				type: "moment",
+				link: "/moments/",
+				data: {
+					title: title,
+					published: new Date(moment.data.published),
+					tags: moment.data.tags || [],
+					category: null,
+				},
+			};
+		},
+	);
 
 	// 获取 Bangumi 数据
 	const bangumiItems: ArchiveItem[] = await fetchBangumiArchiveData();
-	const lifeItems: ArchiveItem[] = [];
 
-	return [...postItems, ...momentItems, ...bangumiItems, ...lifeItems].sort((a, b) => {
+	// 获取远程说说数据
+	let externalMomentsItems: ArchiveItem[] = [];
+	try {
+		const { externalMomentsConfig } = await import(
+			"@/config/externalMomentsConfig"
+		);
+		if (externalMomentsConfig.enable && externalMomentsConfig.gistId) {
+			// 使用 raw URL 直接获取，不需要认证（更可靠的 URL 格式）
+			const rawUrl = `https://gist.githubusercontent.com/raw/${externalMomentsConfig.gistId}/${externalMomentsConfig.fileName}`;
+			const response = await fetch(rawUrl);
+			if (response.ok) {
+				const moments = (await response.json()) as Array<{
+					id: string;
+					content: string;
+					published: string;
+					tags?: string[];
+					pinned?: boolean;
+				}>;
+				externalMomentsItems = moments.map((m) => {
+					let title = m.content || "";
+					title = title.replace(/[#*`]/g, "").trim();
+					if (title.length > 50) title = `${title.substring(0, 50)}...`;
+					if (!title) title = i18n(I18nKey.moments) || "日常动态";
+
+					return {
+						id: `ext-${m.id}`,
+						type: "moment",
+						link: "/moments/",
+						data: {
+							title: title,
+							published: new Date(m.published),
+							tags: m.tags || [],
+							category: null,
+						},
+					};
+				});
+			}
+		}
+	} catch (e) {
+		console.warn("[Archive] 获取远程说说数据失败:", e);
+	}
+
+	return [
+		...postItems,
+		...momentsFromCollection,
+		...externalMomentsItems,
+		...bangumiItems,
+	].sort((a, b) => {
 		const timeA = a.data.published.getTime();
 		const timeB = b.data.published.getTime();
 		return timeB - timeA;

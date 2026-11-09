@@ -14,6 +14,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(__dirname, "..");
 const SRC_DIR = join(ROOT_DIR, "src");
 const OUTPUT_FILE = join(SRC_DIR, "constants", "icons.ts");
+const OUTPUT_DATA_FILE = join(SRC_DIR, "constants", "icons-data.json");
 
 // 支持的图标集及其包名
 const ICON_SETS = {
@@ -112,9 +113,9 @@ async function loadIconSet(prefix) {
 }
 
 /**
- * 获取单个图标的 SVG
+ * 获取单个图标的 SVG 及 body 数据
  */
-async function getIconSvg(iconName) {
+async function getIconDataWithBody(iconName) {
 	const [prefix, name] = iconName.split(":");
 	if (!prefix || !name) {
 		console.warn(`⚠️  无效的图标名称: ${iconName}`);
@@ -138,14 +139,15 @@ async function getIconSvg(iconName) {
 		width: "1em",
 	});
 
-	let svg = iconToHTML(replaceIDs(renderData.body), renderData.attributes);
+	const body = replaceIDs(renderData.body);
+	let svg = iconToHTML(body, renderData.attributes);
 
 	// 确保支持 currentColor
 	if (!svg.includes("currentColor")) {
 		svg = svg.replace("<svg", '<svg fill="currentColor"');
 	}
 
-	return svg;
+	return { svg, body, width: iconSet.width, height: iconSet.height };
 }
 
 /**
@@ -197,21 +199,37 @@ export default iconSvgData;
 }
 
 /**
+ * 生成 icons-data.json 文件（Iconify 图标集格式，供 @iconify/svelte/offline 使用）
+ */
+function generateIconsDataFile(iconSetsData) {
+	const result = {};
+	for (const [prefix, data] of Object.entries(iconSetsData)) {
+		result[prefix] = {
+			prefix,
+			icons: data.icons,
+			width: data.width,
+			height: data.height,
+		};
+	}
+	return JSON.stringify(result, null, "\t");
+}
+
+/**
  * 主函数
  */
 async function main() {
 	console.log("🔍 扫描源文件中的图标使用...\n");
 
 	// 获取所有源文件
-	const files = getAllFiles(SRC_DIR, [".svelte", ".astro"]);
+	const files = getAllFiles(SRC_DIR);
 	console.log(`📁 找到 ${files.length} 个源文件\n`);
 
 	// 收集所有使用的图标
 	const allIcons = new Set();
 
 	for (const file of files) {
-		// 跳过 icons.ts 文件本身
-		if (file.endsWith("icons.ts")) continue;
+		// 跳过图标文件本身
+		if (file.endsWith("icons.ts") || file.endsWith("icons-data.json")) continue;
 
 		const content = readFileSync(file, "utf-8");
 		const icons = extractIconNames(content);
@@ -238,15 +256,30 @@ async function main() {
 	}
 	console.log("");
 
-	// 获取所有图标的 SVG
+	// 获取所有图标的 SVG 及 body 数据
 	const iconsMap = new Map();
+	const iconSetsData = {};
 	let successCount = 0;
 	let failCount = 0;
 
 	for (const iconName of allIcons) {
-		const svg = await getIconSvg(iconName);
-		if (svg) {
-			iconsMap.set(iconName, svg);
+		const result = await getIconDataWithBody(iconName);
+		if (result) {
+			const [prefix, name] = iconName.split(":");
+			iconsMap.set(iconName, result.svg);
+
+			// 构建 icons-data.json 格式
+			if (!iconSetsData[prefix]) {
+				iconSetsData[prefix] = {
+					icons: {},
+					width: result.width,
+					height: result.height,
+				};
+			}
+			iconSetsData[prefix].icons[name] = {
+				body: result.body,
+			};
+
 			successCount++;
 		} else {
 			failCount++;
@@ -258,12 +291,19 @@ async function main() {
 		console.log(`❌ 失败 ${failCount} 个图标`);
 	}
 
-	// 生成输出文件
+	// 生成 icons.ts 文件
 	const output = generateIconsFile(iconsMap);
 	writeFileSync(OUTPUT_FILE, output, "utf-8");
 
 	console.log(`\n📝 已生成: ${OUTPUT_FILE}`);
-	console.log(`📦 文件大小: ${(Buffer.byteLength(output, "utf-8") / 1024).toFixed(2)} KB\n`);
+	console.log(`📦 文件大小: ${(Buffer.byteLength(output, "utf-8") / 1024).toFixed(2)} KB`);
+
+	// 生成 icons-data.json 文件
+	const dataOutput = generateIconsDataFile(iconSetsData);
+	writeFileSync(OUTPUT_DATA_FILE, dataOutput, "utf-8");
+
+	console.log(`📝 已生成: ${OUTPUT_DATA_FILE}`);
+	console.log(`📦 文件大小: ${(Buffer.byteLength(dataOutput, "utf-8") / 1024).toFixed(2)} KB\n`);
 }
 
 main().catch(console.error);

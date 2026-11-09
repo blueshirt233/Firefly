@@ -11,10 +11,10 @@ import {
 // ============================================================================
 const getDynamicNavBarConfig = (): NavBarConfig => {
 	// 基础导航栏链接
-	const links: NavBarLink[] = [
-		// 主页
-		LinkPresets.Home,
-	];
+	const links: NavBarLink[] = [];
+
+	// 主页
+	links.push(LinkPresets.Home);
 
 	// 文章及其子菜单
 	links.push({
@@ -26,18 +26,46 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 			LinkPresets.Archive,
 
 			// 分类
-			LinkPresets.Categories,
+			// LinkPresets.Categories,
 
 			// 标签
 			LinkPresets.Tags,
+
+			// 系列
+			// LinkPresets.Series,
 		],
 	});
 
-	// 友链
-	links.push(LinkPresets.Friends);
+	//社交及其子菜单
+	links.push({
+		name: "社交",
+		url: "#",
+		icon: "material-symbols:group",
+		children: [
+			// 友链
+			LinkPresets.Friends,
 
-	// 留言板
-	links.push(LinkPresets.Guestbook);
+			// 留言
+			LinkPresets.Guestbook,
+		],
+	});
+
+	// 我的及其子菜单
+	links.push({
+		name: "动态",
+		url: "#",
+		icon: "material-symbols:bolt-outline",
+		children: [
+			// 朋友圈（友链 RSS 聚合）
+			// LinkPresets.Moments,
+
+			// 说说
+			// LinkPresets.Diary,
+
+			// 动态
+			LinkPresets.Dynamic,
+		],
+	});
 
 	// 我的及其子菜单
 	links.push({
@@ -48,20 +76,28 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 			// 相册
 			LinkPresets.Gallery,
 
-			// 追番
-			LinkPresets.Anime,
+			// 哔哩哔哩追番
+			LinkPresets.Bilibili,
+
+			// 书签导航
+			LinkPresets.Booknav,
 
 			// 番组计划
 			LinkPresets.Bangumi,
 
 			// 设备
-			//LinkPresets.Devices,
-
-			// 日记
-			LinkPresets.Diary,
+			// LinkPresets.Devices,
 
 			// 音乐
-			//LinkPresets.Music,
+			LinkPresets.Music,
+
+			// 足迹
+			LinkPresets.Places,
+			// VNDB
+			LinkPresets.VNDB,
+
+			// MyAnimeList
+			LinkPresets.MAL,
 		],
 	});
 
@@ -72,7 +108,7 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 		icon: "material-symbols:info",
 		children: [
 			// 打赏
-			//LinkPresets.Sponsor,
+			LinkPresets.Sponsor,
 
 			// 关于页面
 			LinkPresets.About,
@@ -80,28 +116,33 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 	});
 
 	// 关于及其子菜单
-/*	links.push({
+	links.push({
 		name: "其他",
 		url: "/other/",
 		icon: "material-symbols:more-horiz",
 		children: [
 			// 项目
-			LinkPresets.Projects,
+			// LinkPresets.Projects,
 
 			// 时间线
-			LinkPresets.Timeline,
+			// LinkPresets.Timeline,
 
 			// 技能
-			LinkPresets.Skills,
+			// LinkPresets.Skills,
 
-			{
-				name: "统计",
-				url: "https://umami.seasir.top/share/cp5SqrNUOxbulLZt/seasir.top",
-				external: true,
-				icon: "fa7-solid:chart-simple",
-			},
+			// {
+			// 	name: "站点统计",
+			// 	url: "/analytics/",
+			// 	icon: "material-symbols:monitoring-rounded",
+			// },
+			// {
+			// 	name: "Umami统计",
+			// 	url: "https://umami.seasir.top/share/cp5SqrNUOxbulLZt/seasir.top",
+			// 	external: true,
+			// 	icon: "fa7-solid:chart-simple",
+			// },
 		],
-	});*/
+	});
 
 	// 自定义导航栏链接
 	links.push({
@@ -110,42 +151,36 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 		icon: "material-symbols:link",
 		// 子菜单
 		children: [
-		/*	{
+			{
 				name: "GitHub",
-				url: "https://github.com/Seasir-Hyde",
+				url: "https://github.com/Seasir-Hyde/Firefly-hyde",
 				external: true,
 				icon: "fa7-brands:github",
 			},
 			{
-				name: "Gitee",
-				url: "https://gitee.com/SeasirHyde",
+				name: "bilibili",
+				url: "https://space.bilibili.com/27255678?spm_id_from=333.1007.0.0",
 				external: true,
-				icon: "fa7-brands:gitee",
+				icon: "fa7-brands:bilibili",
 			},
-			{
-				name: "CNB",
-				url: "https://cnb.cool/W3C/Hyde/Firefly-hyde",
-				external: true,
-				icon: "tdesign:logo-cnb-filled",
-			},
-			{
-				name: "个人主页",
-				url: "https://home.seasir.top/",
-				external: true,
-				icon: "material-symbols:page-footer-outline",
-			},
-			{
-			 	name: "QQ交流群",
-			 	url: "https://qq.com",
-			 	external: true,
-			 	icon: "fa7-brands:qq",
-			 },*/
-			 {
-				name: "我的图床",
-				url: "https://tu.2644536256.date",
-				external: true,
-				icon: "material-symbols:image",
-			},
+			// {
+			// 	name: "Gitee",
+			// 	url: "https://gitee.com/SeasirHyde",
+			// 	external: true,
+			// 	icon: "fa7-brands:gitee",
+			// },
+			// {
+			// 	name: "CNB",
+			// 	url: "https://cnb.cool/W3C/Hyde/Firefly-hyde",
+			// 	external: true,
+			// 	icon: "tdesign:logo-cnb-filled",
+			// },
+			// {
+			// 	name: "QQ交流群",
+			// 	url: "https://qq.com",
+			// 	external: true,
+			// 	icon: "fa7-brands:qq",
+			// },
 		],
 	});
 
@@ -174,6 +209,7 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 	// });
 
 	// 仅返回链接，其它导航搜索相关配置在模块顶层常量中独立导出
+
 	return { links } as NavBarConfig;
 };
 
@@ -207,17 +243,16 @@ export const LinkPresets: Record<string, NavBarLink> = {
 		url: "/tags/",
 		icon: "material-symbols:label",
 	},
+	Series: {
+		name: "系列",
+		url: "/series/",
+		icon: "material-symbols:layers",
+	},
 	Friends: {
 		name: "友链",
 		url: "/friends/",
-		icon: "material-symbols:group",
+		icon: "material-symbols:link-2-rounded",
 		pageKey: "friends",
-	},
-	Sponsor: {
-		name: "打赏",
-		url: "/sponsor/",
-		icon: "material-symbols:favorite",
-		pageKey: "sponsor",
 	},
 	Guestbook: {
 		name: "留言",
@@ -225,16 +260,11 @@ export const LinkPresets: Record<string, NavBarLink> = {
 		icon: "material-symbols:chat",
 		pageKey: "guestbook",
 	},
-	About: {
-		name: "关于我",
-		url: "/about/",
-		icon: "material-symbols:person",
-	},
-	Bangumi: {
-		name: "番组计划",
-		url: "/bangumi/",
-		icon: "material-symbols:movie",
-		pageKey: "bangumi",
+	Dynamic: {
+		name: "动态",
+		url: "/dynamic/",
+		icon: "material-symbols:forum-rounded",
+		pageKey: "dynamic",
 	},
 	Gallery: {
 		name: "相册",
@@ -242,21 +272,40 @@ export const LinkPresets: Record<string, NavBarLink> = {
 		icon: "material-symbols:photo-library",
 		pageKey: "gallery",
 	},
-	Anime: {
-		name: "追番",
-		url: "/anime/",
-		icon: "material-symbols:live-tv",
-		pageKey: "anime",
+	Booknav: {
+		name: "书签导航",
+		url: "/booknav/",
+		icon: "material-symbols:bookmarks",
+		pageKey: "booknav",
+	},
+	Bilibili: {
+		name: "哔哩哔哩",
+		url: "/bilibili/",
+		icon: "fa7-brands:bilibili",
+		pageKey: "bilibili",
+	},
+	Bangumi: {
+		name: "番组计划",
+		url: "/bangumi/",
+		icon: "material-symbols:movie",
+		pageKey: "bangumi",
+	},
+	VNDB: {
+		name: "VNDB",
+		url: "/vndb/",
+		icon: "material-symbols:chrome-reader-mode-rounded",
+		pageKey: "vndb",
+	},
+	MAL: {
+		name: "AnimeList",
+		url: "/myanimelist/",
+		icon: "material-symbols:menu-book",
+		pageKey: "mal",
 	},
 	Devices: {
 		name: "设备",
 		url: "/devices/",
 		icon: "material-symbols:devices",
-	},
-	Diary: {
-		name: "日记",
-		url: "/diary/",
-		icon: "material-symbols:book",
 	},
 	Projects: {
 		name: "项目",
@@ -277,6 +326,45 @@ export const LinkPresets: Record<string, NavBarLink> = {
 		name: "音乐",
 		url: "/music/",
 		icon: "material-symbols:music-note-rounded",
+		pageKey: "music",
+	},
+	Places: {
+		name: "足迹",
+		url: "/places/",
+		icon: "material-symbols:location-on",
+		pageKey: "places",
+	},
+	Moments: {
+		name: "朋友圈",
+		url: "/moments/",
+		icon: "material-symbols:rss-feed-rounded",
+	},
+	Diary: {
+		name: "说说",
+		url: "/moments/diary/",
+		icon: "mdi:wechat",
+	},
+	Admin: {
+		name: "登录",
+		url: "/admin/",
+		icon: "material-symbols:lock",
+	},
+	Anime: {
+		name: "追番",
+		url: "/anime/",
+		icon: "material-symbols:live-tv",
+		pageKey: "anime",
+	},
+	Sponsor: {
+		name: "打赏",
+		url: "/sponsor/",
+		icon: "material-symbols:favorite",
+		pageKey: "sponsor",
+	},
+	About: {
+		name: "关于我",
+		url: "/about/",
+		icon: "material-symbols:person",
 	},
 };
 

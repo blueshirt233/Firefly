@@ -7,6 +7,8 @@ import type {
 	WALLPAPER_NONE,
 	WALLPAPER_OVERLAY,
 } from "../constants/constants";
+import type { ImmersiveReadingConfig } from "./immersiveReadingConfig";
+import type { NsfwMode } from "./nsfw";
 
 export type LIGHT_DARK_MODE =
 	| typeof LIGHT_MODE
@@ -25,6 +27,8 @@ export type Favicon = {
 	sizes?: string;
 };
 
+export type NavbarMode = "static" | "fixed" | "dynamic";
+
 export type SiteConfig = {
 	title: string;
 	subtitle: string;
@@ -32,11 +36,11 @@ export type SiteConfig = {
 	description?: string; // 网站描述，用于生成 <meta name="description">
 	keywords?: string[]; // 站点关键词，用于生成 <meta name="keywords">
 
-	lang: "en" | "zh_CN" | "zh_TW" | "ja" | "ru";
+	lang: "en" | "zh_CN" | "zh_TW" | "ja" | "ru" | "ko";
 
 	themeColor: {
 		hue: number;
-		fixed: boolean;
+		fixed?: boolean; // 是否对访问者隐藏主题色选择器
 		defaultMode?: LIGHT_DARK_MODE; // 默认模式：浅色、深色或跟随系统
 	};
 
@@ -68,39 +72,69 @@ export type SiteConfig = {
 		logo?: {
 			type: "icon" | "image" | "url";
 			value: string; // icon名、本地图片路径或网络图片url
+			valueDark?: string; // 暗色模式下的图片，仅 image / url 类型生效，不设置则亮暗色共用 value
 			alt?: string; // 图片alt文本
 		};
 		title?: string; // 导航栏标题，如果不设置则使用 title
 		widthFull?: boolean; // 导航栏是否占满屏幕宽度
 		menuAlign?: "left" | "center"; // 导航菜单对齐方式（仅桌面端菜单）
 		followTheme?: boolean; // 导航栏图标和标题是否跟随主题色
-		stickyNavbar?: boolean; // 导航栏是否固定在顶部始终可见
+		// 导航栏模式：static（不固定，随页面滚动消失）/ fixed（固定在顶部常显）/ dynamic（固定在顶部，下滑隐藏、轻微上滑显示）
+		navbarMode?: NavbarMode;
+		/** @deprecated 由 navbarMode 取代；true→fixed，false→static */
+		stickyNavbar?: boolean;
 	};
 
 	// 页面开关配置
 	pages: {
+		booknav: boolean; // 书签导航页面开关
 		friends: boolean; // 友链页面开关
 		sponsor: boolean; // 打赏页面开关
 		guestbook: boolean; // 留言板页面开关
-		bangumi: boolean; // Bangumi页面开关
+		bangumi: boolean;
+		vndb: boolean; // VNDB 页面开关
 		gallery: boolean; // 相册页面开关
+		devices: boolean;
+		projects: boolean;
+		timeline: boolean;
+		skills: boolean;
 		anime: boolean; // 追番页面开关
-		devices: boolean; // 设备页面开关
-		diary: boolean; // 日记页面开关
-		projects: boolean; // 项目页面开关
-		timeline: boolean; // 时间线页面开关
-		skills: boolean; // 技能页面开关
+		mal: boolean; // MyAnimeList 页面开关
+		bilibili: boolean; // 哔哩哔哩追番页面开关
+		dynamic: boolean; // 动态页面开关
+		music: boolean;
+		// 足迹地图页面开关
+		places: boolean;
 	};
 
-	// 日记页面配置
-	diary: {
-		// 默认头像
-		defaultAvatar:
-			"https://i.postimg.cc/7YLVJqnp/wei-xin-tu-pian-2026-05-07-020150-883.jpg",
-	},
+	// 足迹地图配置（高德地图）
+	placesMap?: {
+		// 高德 Web 端 JS API Key
+		amapKey: string;
+		// 高德安全密钥
+		amapSecurityJsCode: string;
+		// 站点主人位置（地图初始中心和标记点）
+		ownerLocation: {
+			lng: number; // 经度
+			lat: number; // 纬度
+			label: string; // 位置标签文字
+		};
+	};
+
+	// 说说页面封面配置（微信朋友圈风格）
+	momentsCover?: {
+		enable: boolean;
+		image?: string;
+	};
 
 	// 分类导航栏开关
 	categoryBar?: boolean;
+
+	// 分类导航栏按钮样式："pill"=胶囊，"rectangle"=矩形（配色同胶囊）
+	categoryStyle?: "pill" | "rectangle";
+
+	// 标签样式："pill"=主题色胶囊，"pill-gray"=中性灰胶囊，"rectangle"=主题色矩形
+	tagStyle?: "pill" | "pill-gray" | "rectangle";
 
 	// 归档页是否折叠非最新年份文章
 	foldArticle?: boolean;
@@ -109,17 +143,40 @@ export type SiteConfig = {
 	postListLayout: {
 		defaultMode: "list" | "grid"; // 默认布局模式：list=列表模式，grid=网格模式
 		mobileDefaultMode?: "list" | "grid"; // 移动端默认布局模式（视口宽度<780px时使用），不设置则跟随 defaultMode
-		showTags: boolean; // 是否在文章列表中显示标签
-		descriptionLines?: number; // 文章简介显示行数，设为 0 则不截断，默认 2
 		allowSwitch: boolean; // 是否允许用户切换布局
 		allowCoverSwitch: boolean; // 是否允许用户切换文章封面图显示
 		showCover: boolean; // 是否在文章列表中显示封面图
+		// 列表模式下封面图的位置："right"=右侧（默认），"left"=左侧。网格模式封面固定在顶部，不受此项影响
+		coverPosition?: "left" | "right";
+		descriptionLines?: number; // 文章简介显示行数，设为 0 则不截断，默认 2
+		showStatsIcons?: boolean; // 文章卡片底部统计是否显示图标
+		// 标签显示位置："meta"=跟随元数据行（默认），"bottom"=卡片底部独立一行（将替换stats显示，二者只能选其一）
+		tagsPosition?: "meta" | "bottom";
+		// 底部标签样式："chip"=按钮样式，跟随 tagStyle 的胶囊/矩形（默认），"text"=无底色，只有文字
+		tagsBottomStyle?: "chip" | "text";
+		// PostMeta 元数据显示控制
+		meta?: {
+			showPublished?: boolean; // 是否显示发布日期
+			showCategory?: boolean; // 是否显示分类
+			showTags?: boolean; // 是否显示标签
+			tagCount?: number; // 标签数量
+			showWords?: boolean; // 是否显示字数
+			showReadingTime?: boolean; // 是否显示阅读时间
+		};
+		// PostStats 统计信息显示控制
+		stats?: {
+			showPublished?: boolean; // 是否显示发布日期
+			showWords?: boolean; // 是否显示字数
+			showReadingTime?: boolean; // 是否显示阅读时间
+		};
 		grid: {
 			// 网格布局配置，仅在 defaultMode 为 "grid" 或允许切换布局时生效
 			// 是否开启瀑布流布局
 			masonry: boolean;
 			// 网格模式卡片最小宽度(px)，浏览器根据容器宽度自动计算列数，默认 320
 			columnWidth?: number;
+			// 网格模式封面是否撑满卡片贴边，false 则按卡片内边距内缩
+			coverFullWidth?: boolean;
 		};
 	};
 
@@ -134,10 +191,20 @@ export type SiteConfig = {
 		showLastModified: boolean;
 		// 文章过期阈值（天数），超过此天数才显示"上次编辑"卡片
 		outdatedThreshold?: number;
-		// 是否显示分享海报按钮
-		sharePoster?: boolean;
+		// 是否显示文章页的分享按钮
+		share: boolean;
+		// 是否显示文章页的分享海报生成按钮
+		sharePoster: boolean;
+		// 是否显示上一篇/下一篇文章导航
+		postNavigation: boolean;
+		// 是否显示相关文章推荐
+		relatedPosts: boolean;
+		// 是否显示随机文章推荐
+		randomPosts: boolean;
 		// OpenGraph图片功能
 		generateOgImages: boolean;
+		// 沉浸阅读配置
+		immersiveReading?: ImmersiveReadingConfig;
 	};
 
 	// bangumi配置
@@ -147,17 +214,41 @@ export type SiteConfig = {
 		apiUrl?: string; // Bangumi API 地址
 		subjectBaseUrl?: string; // 条目详情页地址
 		categoryOrder?: ("anime" | "game" | "book" | "music" | "real")[]; // 条目类型排序顺序
+		// 各分类的显示启用状态，未设置时默认启用
+		categories?: {
+			book?: boolean;
+			anime?: boolean;
+			music?: boolean;
+			game?: boolean;
+			real?: boolean;
+		};
+		nsfw?: NsfwMode; // NSFW 处理："off" 不过滤 | "blur" 仅模糊封面 | "hide" 隐藏条目
 	};
 
-	// 追番配置（Bilibili + TMDB）
-	anime?: {
-		bilibili?: {
-			uid: string; // Bilibili 用户 UID
-		};
-		tmdb?: {
-			apiKey: string; // TMDB API Key
-			listId: string; // TMDB 列表 ID
-		};
+	// VNDB 配置
+	vndb?: {
+		userId?: string; // VNDB 用户 ID，例如 "u2"
+		mode?: "static" | "dynamic"; // 数据模式：static=构建时获取，dynamic=客户端实时获取
+		downloadCovers?: boolean; // 构建时下载并压缩 VNDB 封面到本地
+		apiUrl?: string; // VNDB API 地址
+		vnBaseUrl?: string; // VNDB 条目详情页地址，末尾需要带 /
+		apiToken?: string; // 私密列表访问令牌，仅 static 模式下使用
+		nsfw?: NsfwMode; // NSFW 处理："off" 不过滤 | "blur" 仅模糊封面 | "hide" 隐藏条目
+	};
+
+	// MyAnimeList 配置
+	mal?: {
+		username?: string; // MyAnimeList 用户名，列表需为公开状态
+		clientId?: string; // MyAnimeList Client ID，从 https://myanimelist.net/apiconfig 注册免费应用后获取
+		apiUrl?: string; // MAL API 地址
+		animeBaseUrl?: string; // 动画条目详情页地址，末尾需要带 /
+		mangaBaseUrl?: string; // 漫画条目详情页地址，末尾需要带 /
+		nsfw?: NsfwMode; // NSFW 处理："off" 不过滤 | "blur" 仅模糊封面 | "hide" 隐藏条目
+	};
+
+	// Bilibili 配置
+	bilibili?: {
+		uid?: string; // Bilibili 用户 UID
 	};
 
 	// 分页配置
@@ -175,12 +266,6 @@ export type SiteConfig = {
 		}[];
 	};
 
-	devtoolsWarning: {
-        enable: boolean; // 是否启用
-        message?: string; // 提示信息内容，留空为默认
-        time?: number; // 提示信息显示时间，单位秒
-    };
-	
 	// 图片优化配置
 	imageOptimization?: {
 		/**
@@ -202,5 +287,15 @@ export type SiteConfig = {
 		 * 仅影响匹配域名的图片标签，不影响其他链接的 referrer 行为
 		 */
 		noReferrerDomains?: string[];
+	};
+
+	// 订阅 (RSS / Atom) 配置
+	feed?: {
+		/**
+		 * 订阅条目内容模式：
+		 * - "full": 包含文章正文全文（默认）
+		 * - "summary": 仅包含文章摘要/描述，不含正文
+		 */
+		contentMode?: "full" | "summary";
 	};
 };

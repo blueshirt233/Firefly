@@ -1,6 +1,12 @@
 # build output
 dist/
 
+# generated vndb covers
+public/vndb-covers/
+
+# generated build fingerprint (build-time artifact)
+public/build-info.json
+
 # generated types
 .astro/
 
@@ -29,13 +35,18 @@ yarn.lock
 # ide
 .idea
 *.iml
-.claude
 
 # docs
 Firefly-docs/
 
+# lite 版本
+Firefly-Lite/
+
 cache/
 package/
 .obsidian/
-.edgeone/
-scripts/fill-descriptions.ts
+
+# vibe coding
+.codex*
+.claude
+.mimocode

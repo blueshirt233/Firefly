@@ -2,11 +2,12 @@ import type { BackgroundWallpaperConfig } from "@/types/backgroundWallpaper";
 
 export const backgroundWallpaper: BackgroundWallpaperConfig = {
 	// 壁纸模式："banner" 横幅壁纸，"fullscreen" 全屏壁纸，"overlay" 全屏透明，"none" 纯色背景无壁纸
-	mode: "fullscreen",
-	// 是否允许用户通过导航栏切换壁纸模式
-	// 且同时维护多种壁纸模式过于复杂（已经屎山代码），在切换时有时候可能会出现一些奇怪的过渡效果或者bug
-	// 推荐只选择自己喜欢的模式并关闭切换功能
-	switchable: true,
+	mode: "banner",
+	// 是否启用背景视频播放，配置后将在导航栏显示视频播放按钮
+	// 注意：旧远程视频地址 https://t.alcy.cc/acgapi/acg/ndmz.mp4 已失效(404)，改为本地视频前先保持关闭，
+	// 避免无意义的远程请求。如需背景视频：把 mp4 放到 public/assets/videos/ 下，
+	// 将下方 playerUrl 设为 "/assets/videos/xxx.mp4" 并把此项改回 true 即可。
+	playerEnable: false,
 	/**
 	 * 背景图片配置
 	 * 图片路径支持三种格式：
@@ -60,23 +61,31 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 			"https://tu.2644536256.date/file/奶绿/1780221525296_1780221308879.png",
 			"https://tu.2644536256.date/file/奶绿/1780933526650_Image_1780882275088.png",
 		],
+		// 背景视频播放地址
+		// 支持单个视频路径（字符串）或多个视频循环（数组，参考上面壁纸配置）
+		// 支持远程视频URL，本地视频请放在 public/assets/videos/ 目录下
+		// playerUrl: "/assets/videos/firefly.mp4",
+		// 旧远程地址 https://t.alcy.cc/acgapi/acg/ndmz.mp4 已 404，已移除；
+		// 本地视频示例（放入 public/assets/videos/ 后取消注释并配合上方 playerEnable: true）：
+		// playerUrl: ["/assets/videos/background.mp4"],
+		playerUrl: [],
 	},
 	// 横幅壁纸和全屏壁纸共享配置
 	common: {
-		// 横幅文字遮罩暗度，0-1之间，值越大越暗
+		// 壁纸遮罩暗度，让横幅文字显示更清晰，0-1之间，值越大越暗
 		dimOpacity: 0.2,
+		// 多视频播放模式："order" 顺序循环，"random" 随机切换（仅当 playerUrl 为数组时生效）
+		playerMode: "random",
 		// 主页横幅文字
 		homeText: {
 			// 是否启用主页横幅文字
 			enable: true,
-			// 是否允许用户通过控制面板切换横幅标题显示
-			switchable: true,
 			// 主页横幅主标题
-			title: "好想喝点奶绿のBlog",
+			title: "好想喝点奶绿の小工坊 🎉",
 			// 主页横幅主标题字体大小
-			titleSize: "3.8rem",
+			titleSize: "4.5rem",
 			// 主页横幅副标题
-			subtitle: ["海浪会来，生活总会继续",],
+			subtitle: ["海浪会来，生活总会继续","晴天总比雨天多","命运啊，明天你又会把我推向哪里","风里的星星也很亮","往前走吧，我走过的路别人都没走过呢，这不是很帅吗",],
 			// 主页横幅副标题字体大小
 			subtitleSize: "1.5rem",
 			typewriter: {
@@ -91,26 +100,53 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 				// 完全显示后的暂停时间（毫秒）
 				pauseTime: 2000,
 			},
+			// 是否显示标题下方的链接图标
+			linksEnable: true,
+			// 首页横幅标题下方的链接图标（可选，支持 showName 显示文字）
+			// 图标支持 Iconify 格式：fa7-brands:github、fa7-solid:envelope、mdi:rss 等
+			links: [
+				// {
+				// 	name: "GitHub",
+				// 	icon: "fa7-brands:github",
+				// 	url: "https://github.com/Seasir-Hyde/Firefly-hyde",
+				// 	showName: true,
+				// },
+				// {
+				// 	name: "Email",
+				// 	icon: "fa7-solid:envelope",
+				// 	url: "seasir666@gmail.com",
+				// },
+				// {
+				// 	name: "Sponsor",
+				// 	icon: "material-symbols:favorite",
+				// 	url: "https://seasir.top/sponsor/",
+				// },
+				// {
+				// 	name: "RSS",
+				// 	icon: "fa7-solid:rss",
+				// 	url: "/rss/",
+				// },
+			],
 		},
-		// 导航栏配置
-		navbar: {
-			// 横幅导航栏透明模式："semi" 半透明，"full" 完全透明，"semifull" 动态透明
-			transparentMode: "semi",
-			// 是否开启毛玻璃模糊效果，开启可能会影响页面性能，如果不开启则是半透明，请根据自己的喜好开启
-			enableBlur: true,
-			// 毛玻璃模糊度
-			blur: 5,
+		// 壁纸轮播配置，横幅壁纸和全屏壁纸共享，仅在配置多张图片时生效
+		carousel: {
+			// 是否启用壁纸轮播；关闭时保持每次刷新随机显示一张
+			enable: true,
+			// 轮播切换间隔（毫秒）
+			interval: 5000,
+			// 过渡效果: 'fade' 渐变 | 'zoom' 缩放 | 'slide' 滑动 | 'kenburns' 旋转木马
+			transitionEffect: "kenburns",
 		},
-		// 水波纹动画效果配置，开启会影响页面性能，请根据自己的喜好开启
+		// 水波纹动画效果配置，开启会影响页面性能，增加内存占用，请根据自己的喜好开启
 		waves: {
 			enable: {
 				// 桌面端是否启用水波纹动画效果
 				desktop: true,
 				// 移动端是否启用水波纹动画效果
-				mobile: true,
+				// （移动端慢 CPU 下逐帧 canvas 动画是 TBT 的主要来源，改为 false 以换取性能，
+				//   关闭后移动端自动降级为渐变过渡效果）
+				mobile: false,
 			},
-			// 是否允许用户通过控制面板切换水波纹动画
-			switchable: true,
 		},
 		// 渐变过渡效果配置，当水波纹关闭时自动启用，提供壁纸底部到背景色的平滑过渡
 		gradient: {
@@ -121,10 +157,17 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 				mobile: true,
 			},
 			// 渐变高度
-			height: "15vh",
-			// 是否允许用户通过控制面板切换渐变过渡
-			switchable: true,
+			height: "10%",
 		},
+		// 壁纸轮播配置，横幅壁纸和全屏壁纸共享，仅在配置多张图片时生效
+		// carousel: {
+		// 	// 是否启用壁纸轮播；关闭时保持每次刷新随机显示一张
+		// 	enable: true,
+		// 	// 轮播切换间隔（毫秒）
+		// 	interval: 5000,
+		// 	// 过渡效果: 'fade' 渐变 | 'zoom' 缩放 | 'slide' 滑动 | 'kenburns' 旋转木马
+		// 	transitionEffect: "zoom",
+		// },
 	},
 	// Banner模式特有配置
 	banner: {
@@ -132,27 +175,21 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 		// 支持所有CSS object-position值，如: 'top', 'center', 'bottom', 'left top', 'right bottom', '25% 75%', '10px 20px'..
 		// 如果不知道怎么配置百分百之类的配置，推荐直接使用：'center'居中，'top'顶部居中，'bottom' 底部居中，'left'左侧居中，'right'右侧居中
 		position: "0% 20%",
-		// 横幅图片轮播配置，仅在当配置多张图片时生效
-		carousel: {
-			// 是否启用横幅图片轮播；关闭时保持每次刷新随机显示一张
-			// 开启轮播可能会有点奇怪，为了让图片之间的切换自然，图片会在下一张加载完成后，当前图片才会消失，所以会导致过渡有重影，可能会影响观感
-			// 目前还没有找到更好的过渡效果方案，所以如果你觉得轮播切换时的过渡效果不好，可以考虑关闭轮播，保持每次刷新随机显示一张图片
-			// 反正我目前不是很满意这个过渡效果，所以默认关闭了，如果你有更好的过渡效果方案，欢迎提交PR改进这个功能
-			enable: true,
-			// 轮播切换间隔（毫秒）
-			interval: 5000,
-			// 是否允许用户通过控制面板切换横幅轮播
-			switchable: true,
+		// 文章横幅信息："description" 显示描述，"meta" 显示日期、字数和阅读时长
+		postInfo: {
+			mode: "description",
+		},
+		// 导航栏配置
+		navbar: {
+			// 导航栏透明模式："semi" 半透明，"semifull" 动态透明，"none" 纯色不透明
+			transparentMode: "semi",
+			// 毛玻璃模糊度，0 即关闭导航栏的毛玻璃
+			// 注意：导航栏子菜单与浮动面板始终保留毛玻璃，模糊度跟随此项但有最小值
+			blur: 12,
 		},
 	},
-	// 全屏透明覆盖模式特有配置
+	// 覆盖透明覆盖模式特有配置
 	overlay: {
-		// 是否允许用户通过控制面板调整全屏透明模式参数
-		switchable: {
-			opacity: true,
-			blur: true,
-			cardOpacity: true,
-		},
 		// 层级，确保壁纸在背景层
 		zIndex: -1,
 		// 壁纸透明度
@@ -160,10 +197,14 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 		// 背景模糊度
 		blur: 10,
 		// 卡片透明度，0-1之间，值越小越透明
-		cardOpacity: 0.5,
+		cardOpacity: 0.6,
 	},
 	// 全屏壁纸模式特有配置
+	// 壁纸模糊度(blur)、卡片透明度(cardOpacity)、层级(zIndex) 复用上方 overlay 模式的配置；
+	// 背景透明度(opacity)不适用（全屏壁纸不透明）；导航栏透明模式由 fullscreen.navbar.transparentMode 控制，脱离 banner 的 navbar 配置
 	fullscreen: {
+		// 布局模式："classic" 经典文档流全屏壁纸，"hero" 固定全屏首屏壁纸
+		layout: "classic",
 		// 图片位置
 		position: "center",
 		// 全屏壁纸轮播配置，仅在当配置多张图片时生效
@@ -177,6 +218,23 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 			interval: 5000,
 			// 是否允许用户通过控制面板切换全屏轮播
 			switchable: true,
+		},
+		// 全屏壁纸模式的导航栏配置
+		navbar: {
+			// 导航栏透明模式："semi" 半透明，"semifull" 动态透明（仅首页顶部透明、下滑玻璃化；非首页均跟卡片半透明）
+			transparentMode: "semifull",
+			// 导航栏毛玻璃模糊度，0 即关闭（玻璃态生效）
+			blur: 12,
+		},
+		// 首页下滑时壁纸模糊渐变开关（从 0 渐变为 overlay.blur 的最大模糊）
+		// 关闭后该设备上全屏壁纸保持清晰（首页与非首页都不模糊），设置面板的模糊度滑块也会隐藏
+		blurRamp: {
+			enable: {
+				// 桌面端是否启用模糊渐变
+				desktop: true,
+				// 移动端是否启用模糊渐变
+				mobile: true,
+			},
 		},
 	},
 };

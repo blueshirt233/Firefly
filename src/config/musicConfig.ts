@@ -1,17 +1,33 @@
-import type { MusicPlayerConfig } from "../types/musicConfig";
+import type { MusicPlayerConfig, MusicVisualizerConfig } from "../types/musicConfig";
+
+// 音乐可视化配置
+export const musicVisualizerConfig: MusicVisualizerConfig = {
+	// 振幅倍数
+	amplitude: 1.5,
+	// 频谱平滑系数 (0-1)
+	smoothing: 0.8,
+	// FFT 大小 (32-32768, 必须是 2 的幂)
+	fftSize: 256,
+	// 地形网格密度
+	gridSize: 64,
+	// 自动旋转速度 (弧度/秒)
+	rotationSpeed: 0.2,
+	// 页面背景色（按明暗主题）
+	background: {
+		dark: "#0a0a15",
+		light: "#ffffff",
+	},
+};
 
 // 音乐播放器配置
 export const musicPlayerConfig: MusicPlayerConfig = {
-	// 禁用音乐播放器方法：
-	// 模板默认侧边栏和导航栏两个都显示
-	// 1. 侧边栏：在sidebarConfig.ts侧边栏配置把音乐组件enable设为false禁用即可
-	// 2. 导航栏：在本配置文件把showInNavbar设为false禁用即可
-
 	// 是否在导航栏显示音乐播放器入口
 	showInNavbar: true,
 
 	// 是否显示迷你播放器
-	showMiniPlayer: false,
+	showMiniPlayer: true,
+	// 是否在侧边栏显示音乐播放器组件
+	showInSidebar: true,
 
 	// 使用方式："meting" 使用 Meting API，"local" 使用本地音乐列表
 	mode: "meting",
@@ -34,7 +50,7 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 	meting: {
 		// Meting API 地址
 		// 默认使用官方 API，也可以使用自定义 API
-		api: "https://meting.mikus.ink/api?server=tencent&type=playlist&id=8941221193",
+		api: "https://api.i-meto.com/meting/api?server=:server&type=:type&id=:id&r=:r",
 		// 音乐平台：netease=网易云音乐, tencent=QQ音乐, kugou=酷狗音乐, xiami=虾米音乐, baidu=百度音乐
 		server: "tencent",
 		// 类型：song=单曲, playlist=歌单, album=专辑, search=搜索, artist=艺术家
@@ -45,7 +61,8 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 		auth: "",
 		// 备用 API 配置（当主 API 失败时使用）
 		fallbackApis: [
-
+			"https://api.injahow.cn/meting/?server=:server&type=:type&id=:id",
+			"https://api.moeyao.cn/meting/?server=:server&type=:type&id=:id",
 		],
 	},
 
@@ -57,7 +74,20 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 	local: {
 		playlist: [
 			{
-				
+				name: "迷途羔羊",
+				artist: "张震岳/大渊(顽童MJ116)",
+				url: "/assets/music/迷途羔羊.mp3",
+				cover:
+					"https://p1.music.126.net/b1eSBbx2Yia0k89ocfOnjQ==/18677404023325159.jpg?param=130y130",
+				lrc: "/assets/music/lrc/迷途羔羊.lrc",
+			},
+			{
+				name: "Shots (Broiler Remix)",
+				artist: "Imagine Dragons、Broiler",
+				url: "/assets/music/Imagine Dragons、Broiler - Shots (Broiler Remix).mp3",
+				cover:
+					"https://163.hyc.moe/?server=netease&type=pic&id=2942293116060555",
+				lrc: "/assets/music/lrc/Shots (Broiler Remix).lrc",
 			},
 		],
 	},

@@ -20,20 +20,20 @@ export const galleryConfig: GalleryConfig = {
 			name: "奶绿",
 			description: "奶绿相册",
 			location: "NINGBO",
-			date: "2026-06-18",
+			date: "2026-05-06",
 			tags: ["奶绿", "文静"],
 		},
-		{
-			id: "encrypted-test",
-			name: "加密相册示例",
-			description:
-				"这是一个加密相册的示例，设置了访问密码，只有输入正确的密码才能查看相册内容。",
-			location: "崩坏：星穹铁道",
-			date: "2026-02-01",
-			tags: ["加密相册", "示例"],
-			password: "123456",
-			passwordHint: "示例密码123456",
-		},
+		// {
+		// 	id: "Mount Sanqing",
+		// 	name: "三清山",
+		// 	description:
+		// 		"三清山相册",
+		// 	location: "三清山",
+		// 	date: "2026-07-04",
+		// 	tags: ["爬山", "三清山"],
+		// 	password: "260704",
+		// 	passwordHint: "示例密码	xx",
+		// },
 	],
 
 	// 瀑布流最小列宽(px)，浏览器根据容器宽度自动计算列数，默认 240

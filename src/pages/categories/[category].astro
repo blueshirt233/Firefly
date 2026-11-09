@@ -1,16 +1,20 @@
-<!-- 单个分类详情页 -->
 ---
-import type { GetStaticPaths } from "astro";
 import type { CollectionEntry } from "astro:content";
 import { getCollection } from "astro:content";
-import { Icon } from "astro-icon/components";
-import PostCard from "@/components/layout/PostCard.astro";
-import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { getCategoryList } from "@/utils/content-utils";
-import { getTagUrl, getCategoryPageUrl, getPostUrlBySlug } from "@/utils/url-utils";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import type { GetStaticPaths } from "astro";
+import { Icon } from "astro-icon/components";
+import PostCard from "@/components/layout/PostCard.astro";
 import { siteConfig } from "@/config";
+import { assignCardDecors } from "@/utils/card-decor-utils";
+import { getCategoryList } from "@/utils/content-utils";
+import {
+	getCategoryPageUrl,
+	getPostUrlBySlug,
+	getTagUrl,
+} from "@/utils/url-utils";
 
 type PostEntry = CollectionEntry<"posts">;
 
@@ -23,33 +27,32 @@ interface Props {
 
 export const getStaticPaths = (async () => {
 	const categories = await getCategoryList();
-	const allPosts = await getCollection("posts", ({ data }) => {
+	const allPosts = (await getCollection("posts", ({ data }) => {
 		return import.meta.env.PROD ? data.draft !== true : true;
-	}) as PostEntry[];
+	})) as PostEntry[];
 
-	const paths: any[] = [];
+	const paths: ReturnType<GetStaticPaths> = [];
 
 	for (const category of categories) {
-		// 过滤该分类下的文章
 		const categoryPosts = allPosts.filter((post) => {
 			const postCategory = post.data.category?.trim() || "";
 			const uncategorized = i18n(I18nKey.uncategorized).toLowerCase();
-			
+
 			if (!category.name || category.name.toLowerCase() === uncategorized) {
-				// 未分类：没有分类或分类为空/未分类
 				return !postCategory || postCategory.toLowerCase() === uncategorized;
 			}
 			return postCategory === category.name;
 		});
 
-		// 按日期排序
 		categoryPosts.sort((a, b) => {
 			if (a.data.pinned && !b.data.pinned) return -1;
 			if (!a.data.pinned && b.data.pinned) return 1;
-			return new Date(b.data.published).getTime() - new Date(a.data.published).getTime();
+			return (
+				new Date(b.data.published).getTime() -
+				new Date(a.data.published).getTime()
+			);
 		});
 
-		// 收集该分类下所有标签
 		const tagCountMap: Record<string, number> = {};
 		categoryPosts.forEach((post) => {
 			(post.data.tags || []).forEach((tag: string) => {
@@ -82,6 +85,16 @@ const decodedCategory = decodeURIComponent(categoryName);
 let delay = 0;
 const interval = 50;
 
+// 整页统一分配卡片背景水印图案，保证同一分类页内每张卡片的图案互不相同
+const cardDecorMap = assignCardDecors(
+	posts.map((entry: PostEntry) => ({
+		id: entry.id,
+		title: entry.data.title,
+		category: entry.data.category,
+		tags: entry.data.tags,
+	})),
+);
+
 const masonryEnabled = siteConfig.postListLayout.grid.masonry;
 const columnWidth = siteConfig.postListLayout.grid.columnWidth || 280;
 
@@ -94,7 +107,7 @@ const initialLayoutClass =
 		: "flex flex-col gap-4 md:gap-4 list-mode";
 ---
 
-<MainGridLayout title={`${decodedCategory} - ${i18n(I18nKey.categories)}`}>
+<MainGridLayout title={`${decodedCategory} - ${i18n(I18nKey.categories)}`} isPostListPage>
     <!-- 面包屑导航 -->
     <div class="card-base px-6 py-4 mb-6">
         <nav class="flex items-center gap-2 text-sm text-30">
@@ -178,6 +191,7 @@ const initialLayoutClass =
                         draft={entry.data.draft}
                         pinned={entry.data.pinned}
                         password={!!entry.data.password}
+                        decorPattern={cardDecorMap.get(entry.id)}
                         loading={index < 2 ? "eager" : "lazy"}
                         class:list="onload-animation post-card-item"
                         style={`animation-delay: calc(var(--content-delay) + ${delay++ * interval}ms);`}
